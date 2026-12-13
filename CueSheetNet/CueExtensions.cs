@@ -17,6 +17,20 @@ public static class CueExtensions
     // FileOps
     extension(CueSheet cueSheet)
     {
+        public CueSheet? Process(IFileManagement fileManager)
+        {
+            try
+            {
+                fileManager.Prepare(cueSheet, LoggerioFile);
+                fileManager.Process();
+                return fileManager.Finish();
+            }
+            catch (Exception)
+            {
+                fileManager.Cancel();
+                throw;
+            }
+        }
         public CueSheet ConvertV(string newCueSheetPath, bool withAssociatedFiles, bool makePathsRelative, IAudioConverter2 converter)
         {
             List<string> partialFilesToRemove = [];
@@ -86,7 +100,12 @@ public static class CueExtensions
                 }
             }
         }
-
+        public Unlinker.UndoToken Unlink(bool noCache = false)
+        {
+            var unlinker = new Unlinker(noCache);
+            Process(cueSheet,unlinker);
+            return unlinker.GetToken();
+        }
         public void Unlink(bool withAssociatedFiles, bool removeEmptyDirs)
         {
             cueSheet.RefreshFileInfos();

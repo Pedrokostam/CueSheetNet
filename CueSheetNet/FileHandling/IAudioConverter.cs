@@ -1,4 +1,5 @@
-﻿using System.Diagnostics.CodeAnalysis;
+﻿using Microsoft.Extensions.Logging;
+using System.Diagnostics.CodeAnalysis;
 
 namespace CueSheetNet.FileHandling;
 
@@ -41,26 +42,34 @@ public sealed class IgnoramusPlus
     public static IgnoramusPlus CustomPath(string directory) => new(directory);
 }
 
-public interface IFileManagement
+public interface IFileManagement: IFileManagerCancel
 {
-    void Prepare();
-    void ProcessDataFiles(DirectoryInfo targetDir, params IReadOnlyList<CueDataFile> audioFiles);
-    void ProcessExtraFiles(DirectoryInfo targetDir, params IReadOnlyList<CueExtraFile> audioFiles);
-    void Finish();
+    void Prepare(CueSheet sheet, ILogger logger);
+    void Process();
+    CueSheet? Finish();
+}
+
+public interface IFileManagerCancel
+{
     void Cancel();
 }
 
+
 public record Copier : IFileManagement
 {
+    private ILogger? _logger;
+    private CueSheet? _sheet;
+    private CueSheet? _copiedSheet;
+
     public IList<string> ProcessedFiles { get; } = [];
     public Copier(Ignoramus dataFileFallbackBehavior, IgnoramusPlus extraFileFallbackBehavior)
     {
         DataFileFallbackBehavior = dataFileFallbackBehavior;
         ExtraFileFallbackBehavior = extraFileFallbackBehavior;
     }
-    public Copier():this(Ignoramus.BasePath,IgnoramusPlus.BasePath)
+    public Copier() : this(Ignoramus.BasePath, IgnoramusPlus.BasePath)
     {
-            
+
     }
     [DisallowNull]
     public Ignoramus DataFileFallbackBehavior { get; set; }
@@ -78,12 +87,11 @@ public record Copier : IFileManagement
         }
     }
 
-    public void Finish()
-    {
-    }
 
-    public void Prepare()
+    public void Prepare(CueSheet sheet, ILogger logger)
     {
+        _logger = logger;
+        _sheet = sheet;
         ProcessedFiles.Clear();
     }
 
@@ -96,36 +104,15 @@ public record Copier : IFileManagement
     {
         throw new NotImplementedException();
     }
-}
 
-public record FileManager<T>(IFileManagement Manager) where T : IFileManagement
-{
-
-    public void Process(CueSheet sheet)
-    {
-
-    }
-}
-
-public record NoopConverter : IAudioConverter2
-{
-    public void Cancel()
+    public void Process()
     {
         throw new NotImplementedException();
     }
 
-    public IList<FileInfo> Convert(DirectoryInfo targetDir, params IReadOnlyList<CueDataFile> audioFiles)
-    {
-        if (audioFiles.any)
-    }
-
-    public void PostConvert()
-    {
-        throw new NotImplementedException();
-    }
-
-    public void PreConvert()
+    CueSheet? Finish()
     {
         throw new NotImplementedException();
     }
 }
+
